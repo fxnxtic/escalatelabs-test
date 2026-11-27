@@ -33,7 +33,6 @@ class _CsvParser:
     def parse(self, path: Path) -> tuple[list[ParsedTrade], list[Anomaly]]:
         trades: list[ParsedTrade] = []
         anomalies: list[Anomaly] = []
-        raw_by_row: dict[int, str] = {}
 
         with path.open(newline="", encoding="utf-8-sig") as f:
             for source_row, line in enumerate(f, start=1):
@@ -49,9 +48,8 @@ class _CsvParser:
                     continue
 
                 trades.append(trade)
-                raw_by_row[source_row] = raw
 
-        trades = drop_duplicates(trades, raw_by_row, anomalies)
+        trades = drop_duplicates(trades, anomalies)
         sort_anomalies(anomalies)
         return trades, anomalies
 
@@ -130,6 +128,7 @@ class BrokerAParser(_CsvParser):
             fee=fee,
             source_file=path.name,
             source_row=source_row,
+            raw=raw,
         )
 
 
@@ -195,6 +194,7 @@ class BrokerBParser(_CsvParser):
             fee=fee,
             source_file=path.name,
             source_row=source_row,
+            raw=raw,
         )
 
 
@@ -209,7 +209,6 @@ class BrokerCParser:
 
         trades: list[ParsedTrade] = []
         anomalies: list[Anomaly] = []
-        raw_by_row: dict[int, str] = {}
         fill_number = 0
 
         for order in orders or []:
@@ -221,7 +220,7 @@ class BrokerCParser:
             for fill in order.get("fills") or []:
                 fill_number += 1
                 fill = fill if isinstance(fill, dict) else {}
-                raw = json.dumps(fill, ensure_ascii=False, separators=(",", ":"))
+                raw = json.dumps(fill, ensure_ascii=False)
 
                 executed_at = parse_iso_utc(fill.get("executed_at"))
                 if executed_at is None:
@@ -301,11 +300,11 @@ class BrokerCParser:
                     fee=fee,
                     source_file=path.name,
                     source_row=fill_number,
+                    raw=raw,
                 )
                 trades.append(trade)
-                raw_by_row[fill_number] = raw
 
-        trades = drop_duplicates(trades, raw_by_row, anomalies)
+        trades = drop_duplicates(trades, anomalies)
         sort_anomalies(anomalies)
         return trades, anomalies
 

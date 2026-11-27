@@ -1,7 +1,10 @@
-"""Helpers shared by the broker parsers."""
+"""Shared helpers for parsing, formatting and output."""
 
+import csv
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from ledger.types import Anomaly, AnomalyReason, ParsedTrade, TradeSide
 
@@ -118,7 +121,6 @@ def parse_optional_decimal(value) -> Decimal:
 
 def drop_duplicates(
     trades: list[ParsedTrade],
-    raw_by_row: dict[int, str],
     anomalies: list[Anomaly],
 ) -> list[ParsedTrade]:
     kept: list[ParsedTrade] = []
@@ -129,7 +131,7 @@ def drop_duplicates(
                     source_file=trade.source_file,
                     source_row=trade.source_row,
                     reason=AnomalyReason.DUPLICATE,
-                    raw=raw_by_row[trade.source_row],
+                    raw=trade.raw,
                 )
             )
         else:
@@ -151,3 +153,26 @@ def is_duplicate(a: ParsedTrade, b: ParsedTrade) -> bool:
 
 def sort_anomalies(anomalies: list[Anomaly]) -> None:
     anomalies.sort(key=lambda anomaly: (anomaly.source_file, anomaly.source_row))
+
+
+def write_csv(
+    path: Path, header: Iterable[str], rows: Iterable[Iterable[object]]
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
+def format_utc(value: datetime) -> str:
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def format_decimal(value: Decimal) -> str:
+    # "f" avoids scientific notation for very small/large Decimal values.
+    return format(value, "f")
+
+
+def format_fixed(value: Decimal, places: int) -> str:
+    return format(value, f".{places}f")

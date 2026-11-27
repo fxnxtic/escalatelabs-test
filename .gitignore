@@ -10,5 +10,8 @@ wheels/
 .venv
 .env
 
+# Generated output
+output/
+
 # Other
 .scratch
