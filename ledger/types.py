@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum, auto
 from typing import Literal
@@ -19,11 +19,31 @@ class AnomalyReason(StrEnum):
     SELL_EXCEEDS_HOLDINGS = auto()
 
 
+class TradeSide(StrEnum):
+    BUY = "BUY"
+    SELL = "SELL"
+
+
+@dataclass(frozen=True)
+class ParsedTrade:
+    trade_id: str
+    broker: str
+    executed_at_utc: datetime
+    ticker: str
+    side: TradeSide
+    quantity: Decimal
+    price: Decimal
+    currency: str
+    fee: Decimal
+    source_file: str
+    source_row: int
+
+
 @dataclass(frozen=True)
 class Trade:
     trade_id: str
     broker: str
-    executed_at_utc: time
+    executed_at_utc: datetime
     ticker: str
     side: str
     quantity: Decimal
@@ -56,3 +76,10 @@ class Anomaly:
     source_row: int
     reason: AnomalyReason
     raw: str
+
+
+@dataclass(frozen=True)
+class ExchangeRates:
+    base: str
+    date: date
+    rates: dict[str, Decimal]
